@@ -1,0 +1,17 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+*.log
+npm-debug.log*
+
+# 运行时个人数据与云端密钥
+data/
+*.local.json
+.cloud.local.json
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

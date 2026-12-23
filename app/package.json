@@ -1,0 +1,10 @@
+{
+  "name": "yumo-markdown",
+  "productName": "Yumo",
+  "version": "1.0.0",
+  "description": "羽墨 Yumo — 本地优先的 Markdown 编辑器",
+  "main": "main.js",
+  "private": true,
+  "license": "MIT",
+  "author": "Yufon"
+}

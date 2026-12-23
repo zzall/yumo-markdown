@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>羽墨 Yumo</title>
+  <link rel="stylesheet" href="../vendor/vditor/dist/index.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="jade">
+  <div id="app">
+    <header id="titlebar">
+      <div class="title-left">
+        <img class="app-icon" src="../assets/icon_32x32.png" alt="">
+        <span id="title-text">未命名 - 羽墨</span>
+      </div>
+      <div class="window-controls">
+        <button id="btn-min" class="win-btn" tabindex="-1" title="最小化" aria-label="最小化">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" stroke-width="1"/></svg>
+        </button>
+        <button id="btn-max" class="win-btn" tabindex="-1" title="最大化" aria-label="最大化">
+          <svg id="icon-max" width="10" height="10" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+          <svg id="icon-restore" width="10" height="10" viewBox="0 0 10 10" style="display:none"><path d="M2.5 2.5V.5h7v7h-2M.5 2.5h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+        </button>
+        <button id="btn-close" class="win-btn close-btn" tabindex="-1" title="关闭" aria-label="关闭">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9" stroke="currentColor" stroke-width="1.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav id="menubar" aria-label="主菜单">
+      <button class="menu-item" data-menu="file">文件(<u>F</u>)</button>
+      <button class="menu-item" data-menu="edit">编辑(<u>E</u>)</button>
+      <button class="menu-item" data-menu="paragraph">段落(<u>P</u>)</button>
+      <button class="menu-item" data-menu="format">格式(<u>O</u>)</button>
+      <button class="menu-item" data-menu="view">视图(<u>V</u>)</button>
+      <button class="menu-item" data-menu="theme">主题(<u>T</u>)</button>
+      <button class="menu-item" data-menu="help">帮助(<u>H</u>)</button>
+    </nav>
+
+    <div id="workspace">
+      <aside id="sidebar">
+        <div class="sidebar-tabs" role="tablist">
+          <button class="sidebar-tab active" data-tab="files" role="tab">文件</button>
+          <button class="sidebar-tab" data-tab="outline" role="tab">大纲</button>
+          <button class="sidebar-tab" data-tab="cloud" role="tab">云端</button>
+        </div>
+        <section id="pane-files" class="sidebar-pane active">
+          <div id="file-tree" class="file-tree"></div>
+          <div id="sidebar-footer">
+            <div class="sidebar-folder-name" id="sidebar-folder-name" title="">
+              <svg class="ico ico-folder" viewBox="0 0 16 16" width="14" height="14"><path d="M1.5 3.5h4l1.5 1.5h7.5v8h-13z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+              <span id="folder-label">未打开文件夹</span>
+            </div>
+            <div class="sidebar-footer-actions">
+              <button id="btn-new-file" class="icon-btn" title="新建文件"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M8 7v4M6 9h4" stroke="currentColor" stroke-width="1.1"/></svg></button>
+              <button id="btn-new-folder" class="icon-btn" title="新建文件夹"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M1.5 3.5h4l1.5 1.5h7.5v8h-13z" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M8 7v4M6 9h4" stroke="currentColor" stroke-width="1.1"/></svg></button>
+              <button id="btn-collapse-folder" class="icon-btn" title="收起所有文件夹"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M2 5.5l6-4 6 4M4 8.5l4-2.5 4 2.5M7 10.5l1-.5 1 .5v3H7z" fill="none" stroke="currentColor" stroke-width="1.1"/></svg></button>
+            </div>
+          </div>
+        </section>
+        <section id="pane-outline" class="sidebar-pane">
+          <div id="outline-list" class="outline-list"></div>
+        </section>
+        <section id="pane-cloud" class="sidebar-pane">
+          <div class="cloud-head">
+            <span class="cloud-dot" id="cloud-dot"></span>
+            <span class="cloud-conn-label" id="cloud-conn-label">七牛云 · 云文档</span>
+            <button id="btn-cloud-settings" class="icon-btn" title="云端存储设置"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M8 5.2a2.8 2.8 0 100 5.6 2.8 2.8 0 000-5.6z" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M8 1.4v1.5M8 13.1v1.5M1.4 8h1.5M13.1 8h1.5M3.3 3.3l1.1 1.1M11.6 11.6l1.1 1.1M12.7 3.3l-1.1 1.1M4.4 11.6l-1.1 1.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg></button>
+          </div>
+          <div class="cloud-actions">
+            <button id="btn-cloud-new" class="cloud-action primary">＋ 新建云文档</button>
+            <button id="btn-cloud-save-current" class="cloud-action" title="把当前编辑的文档保存到七牛云">保存当前</button>
+          </div>
+          <div id="cloud-list" class="cloud-list"></div>
+          <div class="cloud-footer">
+            <button id="btn-cloud-refresh" class="cloud-link-btn">刷新</button>
+            <span id="cloud-count" class="cloud-count"></span>
+          </div>
+        </section>
+        <div id="sidebar-resizer" title="调整侧边栏宽度"></div>
+      </aside>
+
+      <main id="main">
+        <div id="search-panel" class="search-panel hidden">
+          <button id="search-prev" class="search-icon-btn" title="上一个 (Shift+Enter)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+          <button id="search-next" class="search-icon-btn" title="下一个 (Enter)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+          <input id="search-input" type="text" placeholder="查找" autocomplete="off" spellcheck="false">
+          <span id="search-count" class="search-count">0/0</span>
+          <button id="search-case" class="search-text-btn" title="区分大小写">Aa</button>
+          <input id="replace-input" type="text" placeholder="替换为" autocomplete="off" spellcheck="false">
+          <button id="replace-one" class="search-text-btn wide" title="替换">替换</button>
+          <button id="replace-all" class="search-text-btn wide" title="全部替换">全部</button>
+          <button id="search-close" class="search-icon-btn" title="关闭 (Esc)"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+        </div>
+
+        <div id="editor-area">
+          <div id="editor-container">
+            <div id="vditor"></div>
+          </div>
+        </div>
+
+        <footer id="statusbar">
+          <div class="status-left">
+            <button id="toggle-sidebar" class="status-icon-btn" title="显示/隐藏侧边栏 (Ctrl+Shift+L)">
+              <svg viewBox="0 0 18 18" width="17" height="17"><rect x="1.5" y="2.5" width="15" height="13" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6.5 2.5v13" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 9h1.8M5.3 9L4.2 7.9M5.3 9l-1.1 1.1" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+            </button>
+            <button id="toggle-source" class="source-toggle" title="源代码模式 (Ctrl+/)">
+              <span class="source-angle">&lt;&gt;</span><span class="source-label">源代码</span>
+            </button>
+          </div>
+          <div class="status-right">
+            <span id="cloud-status" class="cloud-status hidden" title="云端文档"></span>
+            <span id="word-count">0 词</span>
+          </div>
+        </footer>
+      </main>
+    </div>
+
+    <div id="dropdown-layer"></div>
+    <div id="modal-layer"></div>
+    <div id="toast-layer"></div>
+  </div>
+
+  <script>
+    window.addEventListener('error', (e) => console.error('Render error:', e.message, e.filename, e.lineno, e.colno));
+    window.addEventListener('unhandledrejection', (e) => console.error('Unhandled rejection:', e.reason && (e.reason.message || e.reason)));
+  </script>
+  <script src="../vendor/vditor/dist/index.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

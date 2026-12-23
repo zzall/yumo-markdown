@@ -1,0 +1,24 @@
+{
+  "name": "yumo-markdown",
+  "version": "1.0.0",
+  "private": true,
+  "description": "羽墨 Yumo — 落笔成云，本地优先的 Markdown 编辑器（Electron + Vditor，MIT 开源）",
+  "license": "MIT",
+  "author": "Yufon",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zzall/yumo-markdown.git"
+  },
+  "scripts": {
+    "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "dist:skip-install": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -SkipInstall"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "highlight.js": "11.9.0",
+    "katex": "0.16.11",
+    "markdown-it": "14.1.0",
+    "rcedit": "4.0.1",
+    "vditor": "3.11.3"
+  }
+}
