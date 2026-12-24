@@ -968,6 +968,7 @@
   }
 
   async function newCloudDocument() {
+    if (!(await guardUnsaved())) return false;
     if (!(await ensureCloudConfigured())) return false;
     const prefix = state.cloud.config.prefix;
     const input = await showInputDialog({
@@ -1117,24 +1118,30 @@
     if (!state.modified) return Promise.resolve(true);
     const name = state.currentFile ? baseName(state.currentFile) : (state.cloudFile ? cloudDisplayName(state.cloudFile) : state.untitledName);
     return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok) => { if (settled) return; settled = true; resolve(ok); };
       const dlg = buildDialog({
         title: '羽墨',
         className: 'dialog-msg',
         bodyHtml: `<div class="msg-icon">?</div><div class="msg-text">是否保存对“${escapeHtml(name)}”的更改？<br><span class="muted">如果不保存，您的更改将会丢失。</span></div>`,
         footerHtml: `<button class="btn primary" data-val="save">保存</button><button class="btn" data-val="discard">不保存</button><button class="btn" data-val="cancel">取消</button>`,
-        onClose: () => resolve(false),
+        // 关闭弹窗是唯一结算入口：保存/不保存放行，取消、右上角 X、Esc 都算取消。
+        // 不能在 onClose 里无条件 resolve(false)，否则 close('discard') 会先把 Promise 定死为 false。
+        onClose: (val) => finish(val === 'save' || val === 'discard'),
         onMount(el, close) {
           el.addEventListener('click', async (e) => {
             const btn = e.target.closest('button[data-val]');
-            if (!btn) return;
+            if (!btn || btn.disabled) return;
             const val = btn.dataset.val;
             if (val === 'save') {
+              btn.disabled = true;
               const saved = await saveFile(true);
-              if (saved) { close('save'); resolve(true); }
+              if (saved) { close('save'); return; }
+              btn.disabled = false;
             } else if (val === 'discard') {
-              close('discard'); resolve(true);
+              close('discard');
             } else {
-              close('cancel'); resolve(false);
+              close('cancel');
             }
           });
         },
@@ -1370,6 +1377,7 @@
   }
 
   async function createNewFileIn(dir, nameHint) {
+    if (!(await guardUnsaved())) return;
     let name = nameHint;
     if (name == null) {
       name = await showInputDialog({ title: '新建文件', label: '文件名：', value: '未命名.md' });
@@ -3254,9 +3262,7 @@ $$
     });
     api.onWindowMaximized(updateMaxIcon);
     api.onCloseRequest(handleCloseRequest);
-    api.onOpenFileRequest((fp) => {
-      openFileByPath(fp).then((ok) => { if (!ok) guardUnsaved().then((g) => { if (g) openFileByPath(fp, { skipGuard: true }); }); });
-    });
+    api.onOpenFileRequest((fp) => { openFileByPath(fp); });
   }
 
   function bindSidebarInteractions() {
