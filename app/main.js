@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, screen, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -13,6 +13,8 @@ const DATA_DIR = path.join(ROOT_DIR, 'data');
 const TMP_DIR = path.join(DATA_DIR, 'tmp');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const CLOUD_CONFIG_FILE = path.join(DATA_DIR, 'cloud.json');
+const CLOUD_CACHE_DIR = path.join(DATA_DIR, 'cloud-cache');
+const CLOUD_CACHE_FILE = path.join(CLOUD_CACHE_DIR, 'cache.json');
 const MAX_RECENT = 12;
 
 for (const dir of [DATA_DIR, TMP_DIR, path.join(DATA_DIR, 'userData')]) {
@@ -153,6 +155,200 @@ function cloudRequireConfig() {
     throw err;
   }
   return c;
+}
+
+function cloudNetworkUnavailable() {
+  try { return typeof net.isOnline === 'function' && !net.isOnline(); } catch (_) { return false; }
+}
+
+/* ---------- 云端文档本地缓存（离线优先，联网自动同步） ---------- */
+let cloudCacheState = null;
+
+function cloudCacheLoad() {
+  if (cloudCacheState) return cloudCacheState;
+  cloudCacheState = { version: 1, docs: [] };
+  try {
+    const raw = JSON.parse(fs.readFileSync(CLOUD_CACHE_FILE, 'utf8'));
+    if (raw && Array.isArray(raw.docs)) {
+      cloudCacheState.docs = raw.docs.filter((d) => d && typeof d.key === 'string' && typeof d.bucket === 'string');
+    }
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') console.error('read cloud cache failed', err);
+  }
+  return cloudCacheState;
+}
+
+function cloudCacheSave() {
+  try {
+    fs.mkdirSync(CLOUD_CACHE_DIR, { recursive: true });
+    const tmp = CLOUD_CACHE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(cloudCacheLoad()), 'utf8');
+    fs.renameSync(tmp, CLOUD_CACHE_FILE);
+  } catch (err) {
+    console.error('write cloud cache failed', err);
+  }
+}
+
+function cloudCacheFind(cfg, key) {
+  return cloudCacheLoad().docs.find((d) => d.bucket === cfg.bucket && d.key === key) || null;
+}
+
+function cloudCachePut(cfg, key, patch) {
+  const c = cloudCacheLoad();
+  const i = c.docs.findIndex((d) => d.bucket === cfg.bucket && d.key === key);
+  const prev = i >= 0 ? c.docs[i] : {
+    bucket: cfg.bucket, key, name: key.startsWith(cfg.prefix) ? key.slice(cfg.prefix.length) : key,
+    content: null, cached: false, pending: false, pendingCreate: false,
+    hash: '', baseHash: '', size: 0, mtime: Date.now(), updatedAt: Date.now(),
+  };
+  const next = {
+    ...prev, ...patch, bucket: cfg.bucket, key,
+    name: key.startsWith(cfg.prefix) ? key.slice(cfg.prefix.length) : (prev.name || key),
+  };
+  if (i >= 0) c.docs[i] = next; else c.docs.push(next);
+  cloudCacheSave();
+  return next;
+}
+
+function cloudCacheRemove(cfg, key) {
+  const c = cloudCacheLoad();
+  const n = c.docs.length;
+  c.docs = c.docs.filter((d) => !(d.bucket === cfg.bucket && d.key === key));
+  if (c.docs.length !== n) cloudCacheSave();
+}
+
+function cloudCacheEntryForConfig(cfg, d) {
+  return Boolean(d && d.bucket === cfg.bucket && d.key && d.key.startsWith(cfg.prefix) && /\.(md|markdown|mdown|mkd|txt)$/i.test(d.key));
+}
+
+function cloudCachePublicItem(d) {
+  const pending = Boolean(d.pending);
+  return {
+    key: d.key,
+    name: d.name || d.key,
+    size: pending && typeof d.content === 'string' ? Buffer.byteLength(d.content, 'utf8') : Number(d.size) || 0,
+    mtime: pending ? Number(d.updatedAt || d.mtime) || 0 : Number(d.mtime) || 0,
+    hash: d.hash || '',
+    pending,
+    pendingCreate: Boolean(d.pendingCreate),
+    cached: typeof d.content === 'string',
+    updatedAt: Number(d.updatedAt) || 0,
+  };
+}
+
+function cloudCacheItems(cfg) {
+  return cloudCacheLoad().docs
+    .filter((d) => cloudCacheEntryForConfig(cfg, d))
+    .map(cloudCachePublicItem)
+    .sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
+}
+
+function cloudCachePending(cfg) {
+  return cloudCacheLoad().docs
+    .filter((d) => cloudCacheEntryForConfig(cfg, d) && d.pending && typeof d.content === 'string')
+    .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+}
+
+function cloudCacheApplyRemoteList(cfg, items) {
+  const c = cloudCacheLoad();
+  const remote = new Map(items.map((it) => [it.key, it]));
+  c.docs = c.docs.filter((d) => {
+    if (d.bucket !== cfg.bucket) return true;
+    if (!d.key.startsWith(cfg.prefix)) return true;
+    if (d.pending) return true;
+    return remote.has(d.key);
+  });
+  for (const it of items) {
+    const i = c.docs.findIndex((d) => d.bucket === cfg.bucket && d.key === it.key);
+    const prev = i >= 0 ? c.docs[i] : null;
+    const next = {
+      ...(prev || {}),
+      bucket: cfg.bucket,
+      key: it.key,
+      name: it.name || it.key.slice(cfg.prefix.length),
+      size: Number(it.size) || 0,
+      mtime: Number(it.mtime) || 0,
+      hash: it.hash || (prev && prev.hash) || '',
+      baseHash: (prev && prev.baseHash) || '',
+      content: prev && typeof prev.content === 'string' ? prev.content : null,
+      cached: Boolean(prev && typeof prev.content === 'string'),
+      pending: Boolean(prev && prev.pending),
+      pendingCreate: Boolean(prev && prev.pendingCreate),
+      updatedAt: (prev && prev.updatedAt) || Number(it.mtime) || Date.now(),
+    };
+    if (next.pending && prev) {
+      next.name = prev.name || next.name;
+      next.size = prev.size;
+      next.mtime = prev.mtime;
+    } else if (next.cached && !next.baseHash && next.hash) {
+      next.baseHash = next.hash;
+    }
+    if (i >= 0) c.docs[i] = next; else c.docs.push(next);
+  }
+  cloudCacheSave();
+}
+
+function cloudCacheMergedItems(cfg, remoteItems) {
+  cloudCacheApplyRemoteList(cfg, remoteItems);
+  const map = new Map();
+  for (const it of remoteItems) {
+    const cached = cloudCacheFind(cfg, it.key);
+    map.set(it.key, { ...it, pending: false, pendingCreate: false, cached: Boolean(cached && cached.cached) });
+  }
+  for (const d of cloudCachePending(cfg)) map.set(d.key, cloudCachePublicItem(d));
+  return Array.from(map.values()).sort((a, b) => (b.mtime || 0) - (a.mtime || 0));
+}
+
+function cloudCacheStoreDownload(cfg, key, content) {
+  const prev = cloudCacheFind(cfg, key);
+  const now = Date.now();
+  return cloudCachePut(cfg, key, {
+    content: String(content ?? ''), cached: true, pending: false, pendingCreate: false,
+    hash: prev ? prev.hash || '' : '', baseHash: prev ? prev.hash || '' : '',
+    size: Buffer.byteLength(String(content ?? ''), 'utf8'),
+    mtime: prev ? prev.mtime || now : now, updatedAt: now, lastError: '',
+  });
+}
+
+function cloudCacheStorePending(cfg, key, content, errMsg) {
+  const prev = cloudCacheFind(cfg, key);
+  const now = Date.now();
+  const text = String(content ?? '');
+  return cloudCachePut(cfg, key, {
+    content: text, cached: true, pending: true,
+    pendingCreate: prev ? Boolean(prev.pendingCreate) : true,
+    hash: prev ? prev.hash || '' : '',
+    baseHash: prev ? (prev.baseHash || prev.hash || '') : '',
+    size: Buffer.byteLength(text, 'utf8'), mtime: now, updatedAt: now,
+    lastError: String(errMsg || ''),
+  });
+}
+
+function cloudCacheStoreSynced(cfg, key, content, result) {
+  const prev = cloudCacheFind(cfg, key) || {};
+  const now = Date.now();
+  const text = String(content ?? '');
+  return cloudCachePut(cfg, key, {
+    content: text, cached: true, pending: false, pendingCreate: false,
+    hash: (result && result.hash) || prev.hash || '',
+    baseHash: (result && result.hash) || prev.hash || '',
+    size: Buffer.byteLength(text, 'utf8'), mtime: now, updatedAt: now, lastError: '',
+  });
+}
+
+function cloudConflictKey(cfg, key, remoteMap) {
+  const rel = key.slice(cfg.prefix.length);
+  const extMatch = rel.match(/(\.[^./]+)$/);
+  const ext = extMatch ? extMatch[1] : '.md';
+  const stem = extMatch ? rel.slice(0, -ext.length) : rel;
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+  for (let i = 1; i < 1000; i += 1) {
+    const name = `${stem} (本地冲突 ${stamp}${i > 1 ? '-' + i : ''})${ext}`;
+    const k = cfg.prefix + name;
+    if (!remoteMap.has(k) && !cloudCacheFind(cfg, k)) return k;
+  }
+  return cfg.prefix + `${stem} (本地冲突 ${Date.now()})${ext}`;
 }
 
 function qiniuUrlB64(buf) {
@@ -323,7 +519,7 @@ async function cloudUpload(cfgArg, keyArg, content, opts = {}) {
       text = res.text;
     } catch (err) {
       lastErr = String(err && err.message || err);
-      continue;
+      break; // 断网 / 超时重试同一地址没有意义，交给本地缓存和后续自动同步
     }
     let dataJson = {};
     try { dataJson = JSON.parse(text); } catch (_) {}
@@ -417,6 +613,52 @@ async function cloudDelete(cfgArg, keyArg) {
   try { dataJson = JSON.parse(text); } catch (_) {}
   if (!res.ok) throw new Error('删除云端文件失败：' + (dataJson.error || text.slice(0, 160) || res.status));
   return { ok: true, key };
+}
+
+/* ---------- 云端文档自动同步（同一时间只允许一个写操作，避免保存与同步互相覆盖） ---------- */
+let cloudWriteChain = Promise.resolve();
+function withCloudWriteLock(fn) {
+  const run = cloudWriteChain.then(fn, fn);
+  cloudWriteChain = run.then(() => {}, () => {});
+  return run;
+}
+
+async function cloudSyncPendingNow(cfg) {
+  const pending = cloudCachePending(cfg);
+  if (!pending.length) return { ok: true, synced: [], pending: 0 };
+  if (cloudNetworkUnavailable()) return { ok: false, offline: true, error: '当前处于离线状态', synced: [], pending: pending.length };
+  let list;
+  try {
+    list = await cloudList(cfg);
+  } catch (err) {
+    return { ok: false, offline: true, error: String(err && err.message || err), synced: [], pending: pending.length };
+  }
+  const remoteMap = new Map((list.items || []).map((it) => [it.key, it]));
+  const synced = [];
+  let remaining = pending.length;
+  let lastErr = '';
+  for (const entry of pending) {
+    const remote = remoteMap.get(entry.key);
+    // 云端在离线期间被其他设备改过（或离线新建的文档撞名）：不覆盖远端，改存本地冲突副本。
+    const conflict = Boolean(remote) && (entry.pendingCreate || (remote.hash && entry.baseHash && remote.hash !== entry.baseHash));
+    const targetKey = conflict ? cloudConflictKey(cfg, entry.key, remoteMap) : entry.key;
+    try {
+      const r = await cloudUpload(cfg, targetKey, entry.content || '');
+      if (targetKey !== entry.key) cloudCacheRemove(cfg, entry.key);
+      cloudCacheStoreSynced(cfg, targetKey, entry.content || '', r);
+      const now = Date.now();
+      remoteMap.set(targetKey, {
+        key: targetKey, name: targetKey.slice(cfg.prefix.length), hash: r.hash || '',
+        size: Buffer.byteLength(entry.content || '', 'utf8'), mtime: now,
+      });
+      synced.push({ oldKey: entry.key, key: targetKey, name: targetKey.slice(cfg.prefix.length), conflict: Boolean(conflict) });
+      remaining -= 1;
+    } catch (err) {
+      lastErr = String(err && err.message || err);
+      break;
+    }
+  }
+  return { ok: remaining === 0, offline: remaining > 0, synced, pending: remaining, error: lastErr || undefined };
 }
 
 function getArgFile() {
@@ -780,12 +1022,45 @@ function registerIpc() {
     } catch (err) { return { ok: false, error: String(err.message || err) }; }
   });
   h('cloud:list', async () => {
-    try { return await cloudList(); }
-    catch (err) { return { ok: false, error: String(err.message || err), items: [] }; }
+    try {
+      const cfg = cloudRequireConfig();
+      const offlineBase = { prefix: cfg.prefix, bucket: cfg.bucket, domain: cfg.domain, offline: true };
+      if (cloudNetworkUnavailable()) {
+        return { ...offlineBase, ok: false, error: '当前处于离线状态', items: cloudCacheItems(cfg) };
+      }
+      try {
+        const r = await cloudList(cfg);
+        return { ...r, ok: true, offline: false, items: cloudCacheMergedItems(cfg, r.items || []) };
+      } catch (err) {
+        return { ...offlineBase, ok: false, error: String(err && err.message || err), items: cloudCacheItems(cfg) };
+      }
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err), items: [] };
+    }
   });
   h('cloud:upload', async (_e, { key, content }) => {
-    try { return await cloudUpload(null, key, content); }
-    catch (err) { return { ok: false, error: String(err.message || err) }; }
+    try {
+      const cfg = cloudRequireConfig();
+      const k = cloudAssertKey(cfg, key, 'doc');
+      const text = String(content ?? '');
+      return await withCloudWriteLock(async () => {
+        if (cloudNetworkUnavailable()) {
+          cloudCacheStorePending(cfg, k, text, '当前处于离线状态');
+          return { ok: true, pending: true, cached: true, key: k, error: '当前处于离线状态' };
+        }
+        try {
+          const r = await cloudUpload(cfg, k, text);
+          cloudCacheStoreSynced(cfg, k, text, r);
+          return { ...r, synced: true, pending: false };
+        } catch (err) {
+          const msg = String(err && err.message || err);
+          cloudCacheStorePending(cfg, k, text, msg);
+          return { ok: true, pending: true, cached: true, key: k, error: msg };
+        }
+      });
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err) };
+    }
   });
   h('cloud:uploadImage', async (_e, { filePath }) => {
     try { return await cloudUploadImage(null, { filePath }); }
@@ -799,12 +1074,67 @@ function registerIpc() {
     } catch (err) { return { ok: false, error: String(err.message || err) }; }
   });
   h('cloud:download', async (_e, { key }) => {
-    try { return await cloudDownload(null, key); }
-    catch (err) { return { ok: false, error: String(err.message || err) }; }
+    try {
+      const cfg = cloudRequireConfig();
+      const k = cloudAssertKey(cfg, key);
+      const cached = cloudCacheFind(cfg, k);
+      const cachedText = cached && typeof cached.content === 'string' ? cached.content : null;
+      const cachedResult = (extra = {}) => ({
+        ok: true, key: k, name: k.slice(cfg.prefix.length), content: cachedText,
+        size: Buffer.byteLength(cachedText, 'utf8'), cached: true, pending: Boolean(cached && cached.pending), ...extra,
+      });
+      if (cached && cached.pending && cachedText != null) return cachedResult({ pending: true });
+      if (cloudNetworkUnavailable()) {
+        if (cachedText != null) return cachedResult({ offline: true });
+        return { ok: false, offline: true, error: '当前处于离线状态，且这篇文档还没有本地缓存。请联网后再打开一次。' };
+      }
+      try {
+        const r = await cloudDownload(cfg, k);
+        cloudCacheStoreDownload(cfg, k, r.content);
+        return { ...r, cached: false, pending: false };
+      } catch (err) {
+        if (cachedText != null) return cachedResult({ offline: true, error: String(err && err.message || err) });
+        const msg = String(err && err.message || err);
+        return {
+          ok: false, offline: true,
+          error: /HTTP 404/.test(msg) ? '云端文件不存在（可能已被删除）。' : '当前无法连接七牛云，且这篇文档还没有本地缓存。联网后再打开一次即可。',
+        };
+      }
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err) };
+    }
   });
   h('cloud:delete', async (_e, { key }) => {
-    try { return await cloudDelete(null, key); }
-    catch (err) { return { ok: false, error: String(err.message || err) }; }
+    try {
+      const cfg = cloudRequireConfig();
+      const k = cloudAssertKey(cfg, key, 'doc');
+      return await withCloudWriteLock(async () => {
+        const cached = cloudCacheFind(cfg, k);
+        const canLocalDelete = Boolean(cached && cached.pending && cached.pendingCreate);
+        if (!cloudNetworkUnavailable()) {
+          try {
+            const r = await cloudDelete(cfg, k);
+            cloudCacheRemove(cfg, k);
+            return r;
+          } catch (err) {
+            if (canLocalDelete) { cloudCacheRemove(cfg, k); return { ok: true, key: k, localOnly: true }; }
+            throw err;
+          }
+        }
+        if (canLocalDelete) { cloudCacheRemove(cfg, k); return { ok: true, key: k, localOnly: true }; }
+        throw new Error('当前处于离线状态，无法删除云端文件；请联网后重试');
+      });
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err) };
+    }
+  });
+  h('cloud:syncPending', async () => {
+    try {
+      const cfg = cloudRequireConfig();
+      return await withCloudWriteLock(() => cloudSyncPendingNow(cfg));
+    } catch (err) {
+      return { ok: false, error: String(err && err.message || err), synced: [], pending: 0 };
+    }
   });
 
   h('window:minimize', (e) => { const w = getWindowFromEvent(e); if (w) w.minimize(); });

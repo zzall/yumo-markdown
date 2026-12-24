@@ -37,11 +37,11 @@
   const normalizeTheme = (key) => THEME_ALIASES[key] || key;
 
   const ICON = {
-    chevron: '<svg viewBox="0 0 16 16" width="12" height="12"><path d="M6 3.2l4.8 4.8L6 12.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    folder: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1.5 3.3h4.2l1.5 1.6h7.3v8.4h-13z" fill="currentColor" opacity=".22"/><path d="M1.5 3.3h4.2l1.5 1.6h7.3v8.4h-13z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
-    folderOpen: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M1.5 3.3h4.2l1.5 1.6h7.3v2H4.2L2.6 13H1.5z" fill="currentColor" opacity=".22"/><path d="M1.5 3.3h4.2l1.5 1.6h7.3v2H4.2L2.6 13H1.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    chevron: '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5.7 3.4 10.3 8l-4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    folder: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.2 4.2c0-.8.6-1.4 1.4-1.4h4.1l1.7 1.8h7c.8 0 1.4.6 1.4 1.4v9.6c0 .8-.6 1.4-1.4 1.4H3.6c-.8 0-1.4-.6-1.4-1.4z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-front" d="M2.8 7.4h14.4v7.8c0 .5-.4.9-.9.9H3.7c-.5 0-.9-.4-.9-.9z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path class="folder-sheen" d="M4.5 8.9h11" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
+    folderOpen: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.2 4.2c0-.8.6-1.4 1.4-1.4h4.1l1.7 1.8h7c.8 0 1.4.6 1.4 1.4v1.7H2.2z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-front" d="M4.2 7.7h14c.4 0 .7.3.6.7l-1.4 7c-.2.8-.8 1.3-1.6 1.3H2.5c-.7 0-1.3-.7-1.1-1.4l1.4-5.8c.1-.7.7-1.1 1.4-1.1z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-sheen" d="M5.2 9.1h11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
     file: '<svg viewBox="0 0 16 16" width="15" height="15"><path d="M3.1 1.4h6.1l3.5 3.5v9.7H3.1z" fill="currentColor" opacity=".10"/><path d="M3.1 1.4h6.1l3.5 3.5v9.7H3.1z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path d="M9.2 1.4v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M5.2 7.1h5.2M5.2 9.2h5.2M5.2 11.3h3.2" stroke="currentColor" stroke-width="1"/></svg>',
-    markdown: '<svg viewBox="0 0 16 16" width="15" height="15"><rect x="1.6" y="3.4" width="12.8" height="9.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M3.6 10.4V5.8l1.8 2.2 1.8-2.2v4.6M10.2 5.8v4.4M8.8 8.9l1.4 1.5 1.4-1.5" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    markdown: '<svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path class="md-paper" d="M3.4 1.6h7.4l4.2 4.2v9.8c0 .6-.5 1.1-1.1 1.1H3.4c-.6 0-1.1-.5-1.1-1.1V2.7c0-.6.5-1.1 1.1-1.1z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path class="md-fold" d="M10.8 1.6v3.6c0 .4.3.7.7.7h3.6" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path class="md-glyph" d="M4.7 12.7V8l2 2.4L8.7 8v4.7M12.4 8v4.7m0 0-1.4-1.4m1.4 1.4 1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
 
   const state = {
@@ -55,7 +55,7 @@
     untitledName: '未命名.md',
     folder: null,
     folders: [],
-    cloud: { config: null, items: [], loading: false, error: '' },
+    cloud: { config: null, items: [], loading: false, error: '', online: false, syncing: false, nextSyncAt: 0, nextPollAt: 0, syncFailures: 0 },
     treeCache: new Map(),
     expandedDirs: new Set(),
     viewMode: 'ir',
@@ -144,13 +144,20 @@
   function updateCloudStatus() {
     const el = $('#cloud-status');
     if (!el) return;
-    if (state.cloudFile) {
-      el.textContent = '☁ 云端 · ' + cloudDisplayName(state.cloudFile);
-      el.classList.remove('hidden');
-    } else {
+    if (!state.cloudFile) {
       el.textContent = '';
       el.classList.add('hidden');
+      el.classList.remove('pending', 'syncing');
+      return;
     }
+    const name = cloudDisplayName(state.cloudFile);
+    const item = (state.cloud.items || []).find((it) => it.key === state.cloudFile);
+    el.classList.remove('hidden');
+    el.classList.toggle('syncing', Boolean(state.cloud.syncing));
+    el.classList.toggle('pending', !state.cloud.syncing && Boolean(item && item.pending));
+    if (state.cloud.syncing) el.textContent = '↻ 同步中 · ' + name;
+    else if (item && item.pending) el.textContent = '☁ 本地待同步 · ' + name;
+    else el.textContent = '☁ 云端 · ' + name;
   }
 
   function updateTitle() {
@@ -703,6 +710,10 @@
     return n;
   }
 
+  function cloudPendingCount() {
+    return (state.cloud.items || []).filter((it) => it && it.pending).length;
+  }
+
   function renderCloudMeta() {
     const dot = $('#cloud-dot');
     const label = $('#cloud-conn-label');
@@ -712,20 +723,38 @@
       dot.className = 'cloud-dot';
       label.textContent = '七牛云 · 未配置';
       label.title = '';
+      updateCloudStatus();
       return;
     }
-    label.textContent = `七牛云 · ${cfg.bucket}`;
+    const pending = cloudPendingCount();
     label.title = `${cfg.domain} / ${cfg.prefix}`;
-    if (state.cloud.error) dot.className = 'cloud-dot error';
-    else if (state.cloud.online) dot.className = 'cloud-dot online';
-    else dot.className = 'cloud-dot';
+    if (state.cloud.loading && !state.cloud.items.length) {
+      // 仅在没有任何缓存条目可展示时才显示“正在连接”，避免离线轮询把“离线缓存”状态盖掉。
+      dot.className = 'cloud-dot';
+      label.textContent = '正在连接七牛云…';
+    } else if (state.cloud.syncing) {
+      dot.className = 'cloud-dot syncing';
+      label.textContent = '七牛云 · 同步中…';
+    } else if (state.cloud.online) {
+      dot.className = 'cloud-dot online';
+      label.textContent = `七牛云 · ${cfg.bucket}` + (pending ? ` · ${pending} 篇待同步` : '');
+    } else {
+      dot.className = state.cloud.items.length ? 'cloud-dot offline' : 'cloud-dot error';
+      label.textContent = '七牛云 · 离线缓存' + (pending ? ` · ${pending} 篇待同步` : '');
+    }
+    updateCloudStatus();
   }
 
   function renderCloudList() {
     const box = $('#cloud-list');
     const count = $('#cloud-count');
     if (!box) return;
-    if (count) count.textContent = state.cloud.online ? `${state.cloud.items.length} 篇` : '';
+    const pending = cloudPendingCount();
+    if (count) {
+      if (state.cloud.online) count.textContent = `${state.cloud.items.length} 篇` + (pending ? ` · ${pending} 待同步` : '');
+      else if (state.cloud.items.length) count.textContent = `离线 · ${state.cloud.items.length} 篇` + (pending ? ` · ${pending} 待同步` : '');
+      else count.textContent = '';
+    }
     const cfg = state.cloud.config;
     if (!cfg || !cfg.configured) {
       box.innerHTML = `<div class="cloud-empty">还没有配置七牛云存储。<br>填好 AccessKey / SecretKey / 存储桶 / 域名后，就能在云端新建、打开和同步 Markdown。<br><button class="cloud-link-btn" data-cloud-setup="1">去设置七牛云</button></div>`;
@@ -735,7 +764,7 @@
       box.innerHTML = `<div class="cloud-empty">正在连接七牛云…</div>`;
       return;
     }
-    if (state.cloud.error) {
+    if (state.cloud.error && !state.cloud.items.length) {
       box.innerHTML = `<div class="cloud-empty">加载云端文档失败：<br>${escapeHtml(state.cloud.error)}<br><button class="cloud-link-btn" data-cloud-retry="1">重试</button> · <button class="cloud-link-btn" data-cloud-setup="1">检查配置</button></div>`;
       return;
     }
@@ -743,12 +772,19 @@
       box.innerHTML = `<div class="cloud-empty">云端还没有文档。<br>点上方「新建云文档」，或把当前文档「保存当前」到七牛云。</div>`;
       return;
     }
-    box.innerHTML = state.cloud.items.map((it) => {
+    const tip = !state.cloud.online
+      ? `<div class="cloud-offline-tip">离线模式：显示本地缓存${pending ? `，${pending} 篇待同步` : ''}。保存会先写入本机，联网后自动上传七牛云。</div>`
+      : (pending ? `<div class="cloud-offline-tip">有 ${pending} 篇本地修改等待同步到七牛云…</div>` : '');
+    box.innerHTML = tip + state.cloud.items.map((it) => {
+      const isPending = Boolean(it.pending);
       const meta = [formatCloudTime(it.mtime), formatCloudSize(it.size)].filter(Boolean).join(' · ');
+      const badge = isPending
+        ? '<span class="cloud-badge">待同步</span>'
+        : (!state.cloud.online && it.cached === false ? '<span class="cloud-badge muted">未缓存</span>' : '');
       return `<div class="cloud-row${state.cloudFile === it.key ? ' active' : ''}" data-key="${escapeHtml(it.key)}">
         <span class="tree-icon">☁</span>
         <div class="cloud-row-main">
-          <div class="cloud-row-name" title="${escapeHtml(it.key)}">${escapeHtml(it.name || cloudDisplayName(it.key))}</div>
+          <div class="cloud-row-name" title="${escapeHtml(it.key)}">${escapeHtml(it.name || cloudDisplayName(it.key))}${badge}</div>
           <div class="cloud-row-meta">${escapeHtml(meta)}</div>
         </div>
         <button class="cloud-row-del" data-del-key="${escapeHtml(it.key)}" title="从云端删除">×</button>
@@ -756,9 +792,17 @@
     }).join('');
   }
 
-  async function refreshCloudFiles(showToast = false) {
-    if (state.cloud.loading) return;
+  let cloudRefreshChain = Promise.resolve();
+  function refreshCloudFiles(showToast = false, opts = {}) {
+    // 串行化刷新：自动同步完成后的刷新不能被进行中的轮询刷新丢弃。
+    const run = cloudRefreshChain.then(() => doRefreshCloudFiles(showToast, opts), () => doRefreshCloudFiles(showToast, opts));
+    cloudRefreshChain = run.then(() => {}, () => {});
+    return run;
+  }
+
+  async function doRefreshCloudFiles(showToast = false, opts = {}) {
     state.cloud.loading = true;
+    let r = null;
     try {
       const cfg = await api.call('cloud:getConfig');
       state.cloud.config = cfg;
@@ -766,33 +810,118 @@
         state.cloud.items = [];
         state.cloud.online = false;
         state.cloud.error = '';
-        state.cloud.loading = false;
-        renderCloudMeta();
-        renderCloudList();
-        return;
+        return false;
       }
       renderCloudMeta();
       renderCloudList();
-      const r = await api.call('cloud:list');
-      state.cloud.loading = false;
+      r = await api.call('cloud:list');
       if (r && r.ok) {
         state.cloud.items = r.items || [];
         state.cloud.online = true;
         state.cloud.error = '';
       } else {
-        state.cloud.items = [];
+        // 离线时主进程会返回本地缓存的云端文档列表，保留它而不是清空。
+        if (r && Array.isArray(r.items)) state.cloud.items = r.items;
         state.cloud.online = false;
         state.cloud.error = (r && r.error) || '列表请求失败';
-        if (showToast) toast('读取云端文档失败：' + state.cloud.error, 3200);
+        if (showToast && !state.cloud.items.length) toast('读取云端列表失败：' + state.cloud.error, 3200);
+        else if (showToast) toast('当前网络不可用，已显示本地缓存的云端文档', 3200);
       }
     } catch (err) {
-      state.cloud.loading = false;
       state.cloud.online = false;
       state.cloud.error = String(err && err.message || err);
       if (showToast) toast('读取云端文档失败：' + state.cloud.error, 3200);
+    } finally {
+      state.cloud.loading = false;
     }
+    state.cloud.nextPollAt = Date.now() + 15000;
     renderCloudMeta();
     renderCloudList();
+    updateCloudStatus();
+    if (state.cloud.online && cloudPendingCount() > 0 && opts.autoSync !== false) {
+      setTimeout(() => { if (cloudPendingCount() > 0 && state.cloud.online && !state.cloud.syncing) syncPendingCloud(false); }, 30);
+    }
+    return Boolean(r && r.ok);
+  }
+
+  async function syncPendingCloud(showToast = false) {
+    if (state.cloud.syncing) return false;
+    if (!state.cloud.config || !state.cloud.config.configured) return false;
+    if (cloudPendingCount() <= 0) {
+      state.cloud.nextSyncAt = 0;
+      state.cloud.syncFailures = 0;
+      renderCloudMeta();
+      return true;
+    }
+    state.cloud.syncing = true;
+    renderCloudMeta();
+    let r;
+    try {
+      r = await api.call('cloud:syncPending');
+    } catch (err) {
+      r = { ok: false, offline: true, error: String(err && err.message || err), synced: [], pending: cloudPendingCount() };
+    }
+    state.cloud.syncing = false;
+    const synced = (r && Array.isArray(r.synced)) ? r.synced : [];
+    let movedCurrent = null;
+    for (const s of synced) {
+      if (s.oldKey === state.cloudFile && s.key && s.key !== s.oldKey) {
+        state.cloudFile = s.key;
+        movedCurrent = s;
+      }
+    }
+    if (r && r.ok) {
+      state.cloud.syncFailures = 0;
+      state.cloud.nextSyncAt = 0;
+      state.cloud.online = true;
+      state.cloud.error = '';
+      await refreshCloudFiles(false, { autoSync: false });
+      if (movedCurrent) {
+        updateTitle();
+        toast(`云端在离线期间已更新，本地版本已另存为「${cloudDisplayName(movedCurrent.key)}」并上传`, 4500);
+      } else if (showToast) {
+        toast(`已同步 ${synced.length} 篇本地修改到七牛云`, 3200);
+      } else if (synced.length) {
+        toast(`已自动同步 ${synced.length} 篇本地修改到七牛云`, 3000);
+      }
+      return true;
+    }
+    state.cloud.syncFailures += 1;
+    const delay = Math.min(30000, 5000 * Math.pow(2, state.cloud.syncFailures - 1));
+    state.cloud.nextSyncAt = Date.now() + delay;
+    if (!r || r.offline) state.cloud.online = false;
+    state.cloud.error = (r && r.error) || '';
+    renderCloudMeta();
+    renderCloudList();
+    updateCloudStatus();
+    if (showToast) toast('同步本地修改失败：' + state.cloud.error, 3600);
+    return false;
+  }
+
+  function initCloudSync() {
+    window.addEventListener('online', () => {
+      state.cloud.syncFailures = 0;
+      state.cloud.nextSyncAt = 0;
+      state.cloud.nextPollAt = 0;
+      if (state.cloud.config && state.cloud.config.configured) refreshCloudFiles(false, { autoSync: true });
+    });
+    window.addEventListener('offline', () => {
+      state.cloud.online = false;
+      renderCloudMeta();
+      renderCloudList();
+      updateCloudStatus();
+    });
+    setInterval(() => {
+      const cfg = state.cloud.config;
+      if (!cfg || !cfg.configured || state.cloud.loading) return;
+      const now = Date.now();
+      if (!state.cloud.syncing && cloudPendingCount() > 0 && now >= (state.cloud.nextSyncAt || 0)) {
+        syncPendingCloud(false);
+      } else if (!state.cloud.online && now >= (state.cloud.nextPollAt || 0)) {
+        state.cloud.nextPollAt = now + 15000;
+        refreshCloudFiles(false, { autoSync: true });
+      }
+    }, 5000);
   }
 
   async function openCloudPanel() {
@@ -817,7 +946,7 @@
           <div class="cloud-settings-row"><label>云端目录前缀</label><input type="text" id="cloud-prefix" value="${escapeHtml(cfg.prefix || 'yumo-cloud/')}" placeholder="yumo-cloud/"></div>
           <div class="cloud-settings-row"><label>上传区域 Host</label><input type="text" id="cloud-host" value="${escapeHtml(cfg.uploadHost || 'up-z2.qiniup.com')}" placeholder="up-z2.qiniup.com"></div>
           <div class="cloud-settings-row"><label></label><label class="cloud-check"><input type="checkbox" id="cloud-private" ${cfg.private ? 'checked' : ''}> 私有空间（下载链接自动签名）</label></div>
-          <div class="cloud-settings-hint">配置只保存在本机 <code>data/cloud.json</code>，不会随开源代码上传。配置一次即可同时用于文档和图片：文档存到「空间桶 / 目录前缀」下，图片存到「目录前缀/images/年/月/」下；打开云端文档后按 Ctrl+S 直接回传七牛云，图片插入后自动使用公网链接。</div>
+          <div class="cloud-settings-hint">配置只保存在本机 <code>data/cloud.json</code>，不会随开源代码上传。配置一次即可同时用于文档和图片：文档存到「空间桶 / 目录前缀」下，图片存到「目录前缀/images/年/月/」下；打开云端文档后按 Ctrl+S 直接回传七牛云，图片插入后自动使用公网链接。<br>断网时云端文档的编辑会先保存在本机 <code>data/cloud-cache</code> 缓存，联网后自动同步；离线期间如云端文档被其他设备更新，本地版本会另存为冲突副本，不覆盖远端。</div>
           <div class="cloud-settings-msg" id="cloud-settings-msg"></div>
         </div>`,
         footerHtml: `<button class="btn" data-test="1" style="margin-right:auto">测试连接</button><button class="btn primary" data-save="1">保存</button><button class="btn" data-cancel="1">取消</button>`,
@@ -914,8 +1043,14 @@
       if (state.viewMode !== 'ir') await setViewMode('ir');
       await setEditorMarkdown(r.content);
       resetDocState(r.content, null, r.content, key);
+      if (r.offline || r.pending) {
+        state.cloud.online = false;
+        if (!opts.silent) toast(r.pending ? '正在查看尚未同步的本地版本' : '当前离线，正在查看本地缓存版本', 2800);
+      }
       decorateHeadings();
       renderCloudList();
+      renderCloudMeta();
+      updateCloudStatus();
       return true;
     } catch (err) {
       toast('打开云端文件失败：' + (err.message || err), 3200);
@@ -934,18 +1069,33 @@
       state.currentContent = content;
       state.modified = false;
       updateTitle();
+      const now = Date.now();
+      const size = new Blob([content]).size;
       const it = state.cloud.items.find((x) => x.key === key);
-      if (it) {
-        it.mtime = Date.now();
-        it.size = new Blob([content]).size;
-        if (r.url) it.url = r.url;
+      if (r.pending) {
+        state.cloud.online = false;
+        state.cloud.error = r.error || '';
+        if (it) {
+          it.mtime = now; it.size = size; it.pending = true; it.cached = true;
+          it.pendingCreate = Boolean(it.pendingCreate);
+        } else {
+          state.cloud.items.unshift({ key, name: cloudDisplayName(key), mtime: now, size, pending: true, pendingCreate: true, cached: true });
+        }
+        if (!silent) toast('已保存到本地缓存，联网后自动同步到七牛云', 3000);
+      } else {
         state.cloud.online = true;
         state.cloud.error = '';
-        renderCloudList();
-      } else {
-        await refreshCloudFiles(false);
+        if (it) {
+          it.mtime = now; it.size = size; it.pending = false; it.pendingCreate = false; it.cached = true;
+          if (r.url) it.url = r.url;
+        } else {
+          await refreshCloudFiles(false);
+        }
+        if (!silent) toast('已保存到七牛云');
       }
-      if (!silent) toast('已保存到七牛云');
+      renderCloudMeta();
+      renderCloudList();
+      updateCloudStatus();
       return true;
     } catch (err) {
       toast('保存到云端失败：' + (err.message || err), 3400);
@@ -986,8 +1136,20 @@
     try {
       const r = await api.call('cloud:upload', { key, content: '' });
       if (!r || !r.ok) throw new Error((r && r.error) || '上传失败');
+      if (r.pending) {
+        state.cloud.online = false;
+        state.cloud.error = r.error || '';
+        if (!state.cloud.items.some((i) => i.key === key)) {
+          state.cloud.items.unshift({ key, name, mtime: Date.now(), size: 0, pending: true, pendingCreate: true, cached: true });
+        }
+        renderCloudMeta();
+        renderCloudList();
+        await openCloudFile(key, { skipGuard: true, silent: true });
+        toast('当前离线，已新建本地云文档「' + name + '」，联网后自动上传', 3200);
+        return true;
+      }
       await refreshCloudFiles(false);
-      await openCloudFile(key, { skipGuard: true });
+      await openCloudFile(key, { skipGuard: true, silent: true });
       toast('已创建云端文档：' + name);
       return true;
     } catch (err) {
@@ -1026,6 +1188,23 @@
       state.modified = false;
       updateTitle();
       updateCloudStatus();
+      if (r.pending) {
+        state.cloud.online = false;
+        state.cloud.error = r.error || '';
+        const now = Date.now();
+        const size = new Blob([content]).size;
+        const it = state.cloud.items.find((x) => x.key === key);
+        if (it) {
+          it.mtime = now; it.size = size; it.pending = true; it.cached = true;
+        } else {
+          state.cloud.items.unshift({ key, name, mtime: now, size, pending: true, pendingCreate: true, cached: true });
+        }
+        renderCloudMeta();
+        renderCloudList();
+        updateCloudStatus();
+        if (!silent) toast('当前离线，已保存到本地缓存：' + name + '，联网后自动同步', 3200);
+        return true;
+      }
       await refreshCloudFiles(false);
       if (!silent) toast('已保存到七牛云：' + name);
       return true;
@@ -1052,8 +1231,10 @@
         await setEditorMarkdown('');
         resetDocState('', null, '');
       }
+      renderCloudMeta();
       renderCloudList();
-      toast('已从七牛云删除');
+      updateCloudStatus();
+      toast(r.localOnly ? '已删除本地待同步文档' : '已从七牛云删除');
       return true;
     } catch (err) {
       toast('删除云端文件失败：' + (err.message || err), 3200);
@@ -1263,6 +1444,8 @@
     row.dataset.root = isRoot ? '1' : '0';
     row.style.paddingLeft = (2 + level * 13) + 'px';
     const expanded = item.isDir && state.expandedDirs.has(item.path);
+    row.classList.toggle('is-dir', Boolean(item.isDir));
+    row.classList.toggle('expanded', expanded);
     const chev = document.createElement('span');
     chev.className = 'tree-chevron' + (expanded ? ' expanded' : '');
     chev.innerHTML = ICON.chevron;
@@ -1270,8 +1453,14 @@
     row.appendChild(chev);
     const icon = document.createElement('span');
     icon.className = 'tree-icon';
-    if (item.isDir) { icon.innerHTML = expanded ? ICON.folderOpen : ICON.folder; icon.style.color = 'var(--tree-folder-color, #7c9cbf)'; }
-    else { icon.innerHTML = /\.md$/i.test(item.name) ? ICON.markdown : ICON.file; }
+    if (item.isDir) {
+      icon.classList.add('dir-icon');
+      icon.innerHTML = expanded ? ICON.folderOpen : ICON.folder;
+    } else {
+      const isMd = /\.md$/i.test(item.name);
+      icon.classList.toggle('md-icon', isMd);
+      icon.innerHTML = isMd ? ICON.markdown : ICON.file;
+    }
     row.appendChild(icon);
     const label = document.createElement('span');
     label.className = 'tree-label';
@@ -1326,7 +1515,11 @@
       if (isActive) {
         row.scrollIntoView({ block: 'nearest' });
         const icon = row.querySelector('.tree-icon');
-        if (icon && state.currentFile) icon.innerHTML = /\.(md|markdown)$/i.test(state.currentFile) ? ICON.markdown : ICON.file;
+        if (icon && state.currentFile) {
+          const isMd = /\.(md|markdown)$/i.test(state.currentFile);
+          icon.classList.toggle('md-icon', isMd);
+          icon.innerHTML = isMd ? ICON.markdown : ICON.file;
+        }
       }
     });
   }
@@ -3396,7 +3589,11 @@ $$
       const boot = await api.call('boot');
       state.settings = boot.settings || {};
       state.boot = boot;
-      api.call('cloud:getConfig').then((cfg) => { state.cloud.config = cfg; renderCloudMeta(); }).catch(() => {});
+      api.call('cloud:getConfig').then((cfg) => {
+        state.cloud.config = cfg;
+        renderCloudMeta();
+        if (cfg && cfg.configured) refreshCloudFiles(false, { autoSync: true });
+      }).catch(() => {});
       state.sidebarWidth = Math.max(180, Math.min(600, Number(state.settings.sidebarWidth) || 300));
       applyTheme(normalizeTheme(state.settings.theme) || 'jade', false);
       applySettingsToUI();
@@ -3404,6 +3601,7 @@ $$
       bindMenubar();
       bindSidebarInteractions();
       bindCloudEvents();
+      initCloudSync();
       bindTreeEvents();
       bindOutlineEvents();
       bindSearchEvents();
@@ -3472,7 +3670,7 @@ $$
         applyTheme, setViewMode, toggleSourceMode, openPreferences, openQuickOpen, openFolderSearchDialog,
         exportHtml, exportPdf, showPropertiesDialog, showAboutDialog, setHeading, applyInlineCommand,
         openFindPanel, decorateHeadings, renderOutline, rewriteLocalImages, updateWordCount, setSidebarOpen, setSidebarTab,
-        refreshCloudFiles, renderCloudList, openCloudFile, saveCloudFile, saveToCloudAs, newCloudDocument,
+        refreshCloudFiles, syncPendingCloud, renderCloudList, renderCloudMeta, openCloudFile, saveCloudFile, saveToCloudAs, newCloudDocument,
         deleteCloudFile, cloudSettingsDialog, openCloudPanel,
         toggleFocusMode, toggleTypewriterMode, toggleStatusBar, insertTable, insertImageFlow, applyBlockTool,
         getImageInsertAction, resolveImageActionNow, uploadAndInsertImagePath, uploadAndInsertImageFiles, uploadImageBlobToCloud,
