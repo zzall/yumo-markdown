@@ -49,6 +49,14 @@ if (-not (Test-Path $VditorDist)) { throw "未找到 node_modules\vditor\dist" }
 New-Item -ItemType Directory -Force -Path (Join-Path $Vendor "vditor") | Out-Null
 Copy-Item -LiteralPath $VditorDist -Destination (Join-Path $Vendor "vditor\dist") -Recurse -Force
 
+# 羽墨自定义 Vditor 工具栏图标（Yumo Linear）
+$YumoVditorIcons = Join-Path $RepoRoot "app\renderer\vditor-yumo-icons.js"
+if (Test-Path -LiteralPath $YumoVditorIcons) {
+    $VditorIconsDir = Join-Path $Vendor "vditor\dist\js\icons"
+    New-Item -ItemType Directory -Force -Path $VditorIconsDir | Out-Null
+    Copy-Item -LiteralPath $YumoVditorIcons -Destination (Join-Path $VditorIconsDir "yumo.js") -Force
+}
+
 $KatexDist = Join-Path $RepoRoot "node_modules\katex\dist"
 Copy-Item -LiteralPath (Join-Path $KatexDist "katex.min.css") -Destination (Join-Path $Vendor "katex.min.css") -Force
 Copy-Item -LiteralPath (Join-Path $KatexDist "katex.min.js") -Destination (Join-Path $Vendor "katex.min.js") -Force

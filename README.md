@@ -19,6 +19,12 @@
 - **本地优先**：源码、文档、设置全部在本机；只有主动点击云端功能或外部链接时才联网。
 - **完全开源**：MIT License，源码、构建脚本都在本仓库。
 
+## 设计语言：Yumo Linear
+
+![羽墨 Yumo 图标体系](docs/icon-system.png)
+
+界面图标全部为手绘 SVG 线稿：20 px 网格、1.5 px 墨线、圆头圆角，墨绿 `currentColor` 跟随六套主题自动换色。文件夹、Markdown 文档、云端状态、对话框与编辑器工具栏共用同一套图标语言，不再使用 emoji 或字符图标；完整的「羽毛 + 墨滴」只保留在 App 图标与品牌图。
+
 ## 快速开始
 
 ### 方式一：下载即用（Windows 免安装包）
@@ -88,7 +94,7 @@ yumo-markdown/
 ├─ app/                    # Electron 应用源码
 │  ├─ main.js              # 主进程：窗口、文件系统、本地服务、七牛云接口
 │  ├─ preload.js           # 安全桥接 API
-│  ├─ renderer/            # 界面：index.html / app.js / styles.css / export.css
+│  ├─ renderer/            # 界面：index.html / app.js / styles.css / export.css / vditor-yumo-icons.js
 │  └─ assets/              # 羽墨原创图标
 ├─ scripts/build.ps1       # Windows 一键构建脚本
 ├─ scripts/patch-exe.js    # 写入 exe 图标与版本信息

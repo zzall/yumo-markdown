@@ -36,12 +36,20 @@
   };
   const normalizeTheme = (key) => THEME_ALIASES[key] || key;
 
+  // Yumo Linear：20 网格 / 1.5–1.7 墨线 / 圆头圆角；文件夹与 Markdown 使用主题墨玉色变量
   const ICON = {
-    chevron: '<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M5.7 3.4 10.3 8l-4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    folder: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.2 4.2c0-.8.6-1.4 1.4-1.4h4.1l1.7 1.8h7c.8 0 1.4.6 1.4 1.4v9.6c0 .8-.6 1.4-1.4 1.4H3.6c-.8 0-1.4-.6-1.4-1.4z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-front" d="M2.8 7.4h14.4v7.8c0 .5-.4.9-.9.9H3.7c-.5 0-.9-.4-.9-.9z" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><path class="folder-sheen" d="M4.5 8.9h11" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
-    folderOpen: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.2 4.2c0-.8.6-1.4 1.4-1.4h4.1l1.7 1.8h7c.8 0 1.4.6 1.4 1.4v1.7H2.2z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-front" d="M4.2 7.7h14c.4 0 .7.3.6.7l-1.4 7c-.2.8-.8 1.3-1.6 1.3H2.5c-.7 0-1.3-.7-1.1-1.4l1.4-5.8c.1-.7.7-1.1 1.4-1.1z" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path class="folder-sheen" d="M5.2 9.1h11.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>',
-    file: '<svg viewBox="0 0 16 16" width="15" height="15"><path d="M3.1 1.4h6.1l3.5 3.5v9.7H3.1z" fill="currentColor" opacity=".10"/><path d="M3.1 1.4h6.1l3.5 3.5v9.7H3.1z" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><path d="M9.2 1.4v3.5h3.5" fill="none" stroke="currentColor" stroke-width="1.1"/><path d="M5.2 7.1h5.2M5.2 9.2h5.2M5.2 11.3h3.2" stroke="currentColor" stroke-width="1"/></svg>',
-    markdown: '<svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true"><path class="md-paper" d="M3.4 1.6h7.4l4.2 4.2v9.8c0 .6-.5 1.1-1.1 1.1H3.4c-.6 0-1.1-.5-1.1-1.1V2.7c0-.6.5-1.1 1.1-1.1z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path class="md-fold" d="M10.8 1.6v3.6c0 .4.3.7.7.7h3.6" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path class="md-glyph" d="M4.7 12.7V8l2 2.4L8.7 8v4.7M12.4 8v4.7m0 0-1.4-1.4m1.4 1.4 1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chevron: '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M7.4 4.6 12.8 10l-5.4 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chevronRight: '<svg viewBox="0 0 20 20" width="11" height="11" aria-hidden="true"><path d="M7.4 4.6 12.8 10l-5.4 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    folder: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.4 5.2c0-.8.6-1.4 1.4-1.4h3.9l1.7 1.8h6.8c.8 0 1.4.6 1.4 1.4v8.8c0 .8-.6 1.4-1.4 1.4H3.8c-.8 0-1.4-.6-1.4-1.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="folder-front" d="M3.1 7.7h13.8v7.4c0 .5-.4.9-.9.9H4c-.5 0-.9-.4-.9-.9z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="folder-sheen" d="M4.9 9.3h10.2" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+    folderOpen: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="folder-back" d="M2.4 5.2c0-.8.6-1.4 1.4-1.4h3.9l1.7 1.8h6.8c.8 0 1.4.6 1.4 1.4v1.5H2.4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="folder-front" d="M4.4 7.8h13.4c.5 0 .8.4.7.9l-1.3 6.6c-.2.8-.8 1.3-1.6 1.3H2.8c-.8 0-1.3-.7-1.1-1.4l1.3-5.5c.2-.7.7-1.1 1.4-1.1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="folder-sheen" d="M5.3 9.3h11" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/></svg>',
+    file: '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M4.1 2.3h6.9l3.9 3.9v10.8c0 .4-.3.7-.7.7H4.1c-.4 0-.7-.3-.7-.7V3c0-.4.3-.7.7-.7z" fill="currentColor" opacity=".08" stroke="none"/><path d="M4.1 2.3h6.9l3.9 3.9v10.8c0 .4-.3.7-.7.7H4.1c-.4 0-.7-.3-.7-.7V3c0-.4.3-.7.7-.7zM11 2.3v3.4c0 .3.2.5.5.5h3.4M6.2 9.1h6M6.2 11.6h6M6.2 14.1h3.6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    markdown: '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="md-paper" d="M4.2 1.9h7l3.9 3.9v11.2c0 .6-.5 1.1-1.1 1.1H4.2c-.6 0-1.1-.5-1.1-1.1V3c0-.6.5-1.1 1.1-1.1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="md-fold" d="M11.2 1.9v3.3c0 .4.3.7.7.7h3.2" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path class="md-glyph" d="M5.6 13.5V8.9l2 2.4 2-2.4v4.6M11.3 8.9v4.6M9.8 12l1.5 1.5 1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloud: '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M5.6 15h8.9a3.2 3.2 0 0 0 .7-6.3 4.7 4.7 0 0 0-9-1.3A3.8 3.8 0 0 0 5.6 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cloudDoc: '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M5.4 14.8h9.2a3.1 3.1 0 0 0 .7-6.1 4.6 4.6 0 0 0-8.8-1.3 3.7 3.7 0 0 0-1.1 7.4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 10.5h5M7.5 12.4h3.3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>',
+    sync: '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M4.4 9.6a5.6 5.6 0 0 1 9.5-3.9l1.9 1.8M15.8 4.5v3.2h-3.2M15.6 10.4a5.6 5.6 0 0 1-9.5 3.9l-1.9-1.8M4.2 15.5v-3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    close: '<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    check: '<svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><path d="M4.5 10.2 8.2 13.8 15.5 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    question: '<svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true"><path d="M7.8 7.8a2.3 2.3 0 1 1 3.4 2.1c-.7.4-1.2 1-1.2 1.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="10" cy="14.3" r="1.05" fill="currentColor"/></svg>',
   };
 
   const state = {
@@ -156,9 +164,9 @@
     el.classList.remove('hidden');
     el.classList.toggle('syncing', Boolean(state.cloud.syncing));
     el.classList.toggle('pending', !state.cloud.syncing && Boolean(item && item.pending));
-    if (state.cloud.syncing) el.textContent = '↻ 同步中 · ' + name;
-    else if (item && item.pending) el.textContent = '☁ 本地待同步 · ' + name;
-    else el.textContent = '☁ 云端 · ' + name;
+    if (state.cloud.syncing) el.innerHTML = ICON.sync + '<span>同步中 · ' + escapeHtml(name) + '</span>';
+    else if (item && item.pending) el.innerHTML = ICON.cloud + '<span>本地待同步 · ' + escapeHtml(name) + '</span>';
+    else el.innerHTML = ICON.cloud + '<span>云端 · ' + escapeHtml(name) + '</span>';
   }
 
   function updateTitle() {
@@ -279,7 +287,7 @@
           width: '100%',
           placeholder: '',
           theme: 'classic',
-          icon: 'ant',
+          icon: 'yumo',
           cache: { enable: false },
           counter: { enable: false },
           toolbar: toolbarItems,
@@ -870,12 +878,12 @@
         ? '<span class="cloud-badge">待同步</span>'
         : (!state.cloud.online && it.cached === false ? '<span class="cloud-badge muted">未缓存</span>' : '');
       return `<div class="cloud-row${state.cloudFile === it.key ? ' active' : ''}" data-key="${escapeHtml(it.key)}">
-        <span class="tree-icon">☁</span>
+        <span class="tree-icon cloud-doc-icon${isPending ? ' pending' : ''}">${ICON.cloudDoc}</span>
         <div class="cloud-row-main">
           <div class="cloud-row-name" title="${escapeHtml(it.key)}">${escapeHtml(it.name || cloudDisplayName(it.key))}${badge}</div>
           <div class="cloud-row-meta">${escapeHtml(meta)}</div>
         </div>
-        <button class="cloud-row-del" data-del-key="${escapeHtml(it.key)}" title="从云端删除">×</button>
+        <button class="cloud-row-del" data-del-key="${escapeHtml(it.key)}" title="从云端删除">${ICON.close}</button>
       </div>`;
     }).join('');
   }
@@ -1392,7 +1400,7 @@
       const dlg = buildDialog({
         title: '羽墨',
         className: 'dialog-msg',
-        bodyHtml: `<div class="msg-icon">?</div><div class="msg-text">是否保存对“${escapeHtml(name)}”的更改？<br><span class="muted">如果不保存，您的更改将会丢失。</span></div>`,
+        bodyHtml: `<div class="msg-icon">${ICON.question}</div><div class="msg-text">是否保存对“${escapeHtml(name)}”的更改？<br><span class="muted">如果不保存，您的更改将会丢失。</span></div>`,
         footerHtml: `<button class="btn primary" data-val="save">保存</button><button class="btn" data-val="discard">不保存</button><button class="btn" data-val="cancel">取消</button>`,
         // 关闭弹窗是唯一结算入口：保存/不保存放行，取消、右上角 X、Esc 都算取消。
         // 不能在 onClose 里无条件 resolve(false)，否则 close('discard') 会先把 Promise 定死为 false。
@@ -2732,7 +2740,7 @@
     dlg.className = 'dialog ' + className;
     if (width) dlg.style.width = width + 'px';
     dlg.innerHTML = `
-      <div class="dialog-header"><span>${escapeHtml(title || '')}</span><button class="dialog-close" title="关闭"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></div>
+      <div class="dialog-header"><span>${escapeHtml(title || '')}</span><button class="dialog-close" title="关闭">${ICON.close}</button></div>
       <div class="dialog-body">${bodyHtml || ''}</div>
       ${footerHtml ? `<div class="dialog-footer">${footerHtml}</div>` : ''}
     `;
@@ -2770,7 +2778,7 @@
       const dlg = buildDialog({
         title,
         className: 'dialog-msg',
-        bodyHtml: `<div class="msg-icon">?</div><div class="msg-text">${escapeHtml(text)}</div>`,
+        bodyHtml: `<div class="msg-icon">${ICON.question}</div><div class="msg-text">${escapeHtml(text)}</div>`,
         footerHtml: `<button class="btn ${okClass}" data-ok="1">${escapeHtml(okLabel)}</button><button class="btn" data-cancel="1">${escapeHtml(cancelLabel)}</button>`,
         onClose: (v) => resolve(v === 'ok'),
         onMount(el, close) {
@@ -2863,12 +2871,12 @@
       const checked = typeof it.checked === 'function' ? it.checked() : Boolean(it.checked);
       const left = document.createElement('span');
       left.className = 'mi-left';
-      left.innerHTML = `<span class="mi-check">${checked ? '✓' : ''}</span><span>${escapeHtml(it.label)}</span>`;
+      left.innerHTML = `<span class="mi-check">${checked ? ICON.check : ''}</span><span>${escapeHtml(it.label)}</span>`;
       row.appendChild(left);
       if (it.submenu) {
         const arrow = document.createElement('span');
         arrow.className = 'mi-arrow';
-        arrow.textContent = '▸';
+        arrow.innerHTML = ICON.chevronRight;
         row.appendChild(arrow);
       } else if (it.shortcut) {
         const sc = document.createElement('span');
