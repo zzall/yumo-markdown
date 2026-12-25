@@ -3179,10 +3179,10 @@
         { label: '数据恢复与版本控制', action: showRecoveryHelp },
         { sep: true },
         { label: '鸣谢', action: () => showMessageDialog({ title: '鸣谢', html: '羽墨 Yumo 是一款本地优先的 Markdown 编辑器。<br>编辑器内核基于开源项目 Vditor（MIT License），数学公式使用 KaTeX 渲染。' }) },
-        { label: '更新日志', action: () => showMessageDialog({ title: '更新日志', html: '羽墨 Yumo 1.0.0<br>· 内置墨玉、素笺、报刊、夜幕、极简、素白六套主题<br>· 所见即所得、多文件夹侧栏、七牛云同步、HTML / PDF 导出' }) },
+        { label: '更新日志', action: () => showMessageDialog({ title: '更新日志', html: '羽墨 Yumo 1.0.1<br>· 富文本复制保留当前主题样式，可直接粘贴到公众号<br>· 修复快速打开、文件夹搜索、查找替换、专注模式、打字机模式等快捷键细节<br>· 优化输入响应与大文档撤销性能<br><br>羽墨 Yumo 1.0.0<br>· 内置墨玉、素笺、报刊、夜幕、极简、素白六套主题<br>· 所见即所得、多文件夹侧栏、七牛云同步、HTML / PDF 导出' }) },
         { label: '项目主页', action: () => api.call('shell:openExternal', 'https://github.com/zzall/yumo-markdown') },
         { label: '问题反馈', action: () => api.call('shell:openExternal', 'https://github.com/zzall/yumo-markdown/issues') },
-        { label: '检查更新...', action: () => showMessageDialog({ title: '检查更新', html: '当前使用的羽墨 Yumo 为 <b>1.0.0</b>。' }) },
+        { label: '检查更新...', action: () => showMessageDialog({ title: '检查更新', html: '当前使用的羽墨 Yumo 为 <b>1.0.1</b>。' }) },
         { label: '关于', action: showAboutDialog },
       ],
     };
@@ -3625,7 +3625,7 @@
       bodyHtml: `<div class="about-box">
         <img src="../assets/icon_128x128.png" alt="">
         <h2>羽墨 Yumo</h2>
-        <div class="ver">版本 1.0.0</div>
+        <div class="ver">版本 1.0.1</div>
         <p>落笔成云 · 本地优先的 Markdown 编辑器</p>
         <p>多文件夹 · 所见即所得 · 七牛云同步 · 开源 MIT</p>
         <p style="margin-top:14px">编辑器内核：Vditor · 数学公式：KaTeX</p>
@@ -3801,7 +3801,7 @@ $$
     }
     return `<h3>关于</h3>
       <div class="about-box" style="text-align:left;padding:0">
-        <p style="margin:0 0 8px"><b>羽墨 Yumo 1.0.0</b></p>
+        <p style="margin:0 0 8px"><b>羽墨 Yumo 1.0.1</b></p>
         <p style="margin:0 0 8px">落笔成云 · 本地优先的 Markdown 编辑器，支持所见即所得、源代码模式、多文件夹侧栏、大纲、查找替换、七牛云同步与 HTML / PDF 导出。</p>
         <p style="margin:0">编辑器内核：Vditor（MIT） · 公式渲染：KaTeX（MIT）</p>
       </div>`;

@@ -22,8 +22,8 @@ if (!exePath || !iconPath) {
       OriginalFilename: 'Yumo.exe',
       InternalName: 'Yumo',
     },
-    'file-version': '1.0.0.0',
-    'product-version': '1.0.0',
+    'file-version': '1.0.1.0',
+    'product-version': '1.0.1',
     'requested-execution-level': 'asInvoker',
   });
   console.log('[patch-exe] branded resources written:', exePath);

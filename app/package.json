@@ -1,7 +1,7 @@
 {
   "name": "yumo-markdown",
   "productName": "Yumo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "羽墨 Yumo — 本地优先的 Markdown 编辑器",
   "main": "main.js",
   "private": true,

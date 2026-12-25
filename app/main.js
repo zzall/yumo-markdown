@@ -983,7 +983,7 @@ function registerIpc() {
 
   h('boot', () => ({
     port: serverPort,
-    version: '1.0.0',
+    version: '1.0.1',
     product: 'Yumo',
     settings,
     argFile: getArgFile(),
