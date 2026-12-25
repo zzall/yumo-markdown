@@ -1319,6 +1319,11 @@ function registerIpc() {
     const results = [];
     for (const fp of files) {
       if (results.length >= 300) break;
+      const base = path.basename(fp);
+      if (base.toLowerCase().includes(ql)) {
+        results.push({ path: fp, line: 0, preview: '文件名匹配' });
+        if (results.length >= 300) break;
+      }
       try {
         const st = fs.statSync(fp);
         if (st.size > 2 * 1024 * 1024) continue;
