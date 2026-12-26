@@ -27,7 +27,13 @@ if (-not (Test-Path (Join-Path $ElectronDist "electron.exe"))) {
 }
 
 Write-Host "[2/6] 复制 Electron 运行时到 $OutDir ..."
-if (Test-Path $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
+if (Test-Path $OutDir) {
+    # 刚构建/扫描中的 exe 可能被安全软件短暂占用，重试清理
+    for ($try = 1; $try -le 10; $try++) {
+        try { Remove-Item -LiteralPath $OutDir -Recurse -Force -ErrorAction Stop; break }
+        catch { if ($try -eq 10) { throw }; Start-Sleep -Seconds 1 }
+    }
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Copy-Item -Path (Join-Path $ElectronDist "*") -Destination $OutDir -Recurse -Force
 
@@ -95,5 +101,14 @@ $PatchScript = Join-Path $RepoRoot "scripts\patch-exe.js"
 & node $PatchScript $RenamedExe (Join-Path $RepoRoot "app\assets\app.ico")
 if ($LASTEXITCODE -ne 0) { throw "patch-exe 失败，请检查 rcedit 依赖是否安装。" }
 
-Write-Host "[6/6] 构建完成：$RenamedExe"
+# 免安装版标记：存在此文件时数据放程序目录旁 data；安装版（installer\yumo.iss）会排除此文件，数据放 %APPDATA%\Yumo\data
+Set-Content -LiteralPath (Join-Path $OutDir "portable") -Value "portable" -Encoding ascii
+
+# 附带使用说明（与安装版安装脚本共用 docs\使用说明.txt，编码保持 UTF-8 BOM 以便记事本识别）
+$UsageDoc = Join-Path $RepoRoot "docs\使用说明.txt"
+if (Test-Path -LiteralPath $UsageDoc) {
+    Copy-Item -LiteralPath $UsageDoc -Destination (Join-Path $OutDir "使用说明.txt") -Force
+}
+
+Write-Host "[6/6] 构建完成（免安装版）：$RenamedExe"
 Write-Host "首次启动后，在「文件 -> 云端存储设置」里填写自己的七牛云参数即可启用云端同步。"

@@ -1,6 +1,6 @@
 {
   "name": "yumo-markdown",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "羽墨 Yumo — 落笔成云，本地优先的 Markdown 编辑器（Electron + Vditor，MIT 开源）",
   "license": "MIT",

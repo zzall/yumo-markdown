@@ -6,10 +6,16 @@ const path = require('path');
 const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
+const integration = require('./integration');
 
 const APP_DIR = __dirname;
 const ROOT_DIR = path.resolve(APP_DIR, '..', '..');
-const DATA_DIR = path.join(ROOT_DIR, 'data');
+// 免安装版：程序目录旁有 portable 标记，数据放程序目录旁 data；安装版：数据放 %APPDATA%\Yumo\data。
+// YUMO_DATA_DIR 仅用于自动化测试隔离数据目录。
+const IS_PORTABLE = fs.existsSync(path.join(ROOT_DIR, 'portable'));
+const DATA_DIR = process.env.YUMO_DATA_DIR
+  ? path.resolve(process.env.YUMO_DATA_DIR)
+  : (IS_PORTABLE ? path.join(ROOT_DIR, 'data') : path.join(app.getPath('appData'), 'Yumo', 'data'));
 const TMP_DIR = path.join(DATA_DIR, 'tmp');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 const CLOUD_CONFIG_FILE = path.join(DATA_DIR, 'cloud.json');
@@ -22,6 +28,7 @@ for (const dir of [DATA_DIR, TMP_DIR, path.join(DATA_DIR, 'userData')]) {
 }
 app.setName('Yumo');
 app.setPath('userData', path.join(DATA_DIR, 'userData'));
+integration.init({ exePath: process.execPath, portable: IS_PORTABLE, platform: process.platform });
 app.commandLine.appendSwitch('disable-http-cache');
 if (process.argv.includes('--replica-log')) {
   app.commandLine.appendSwitch('remote-debugging-port', '9222');
@@ -983,12 +990,18 @@ function registerIpc() {
 
   h('boot', () => ({
     port: serverPort,
-    version: '1.0.1',
+    version: '1.0.2',
     product: 'Yumo',
     settings,
     argFile: getArgFile(),
     platform: process.platform,
+    portable: IS_PORTABLE,
+    dataDir: DATA_DIR,
+    integration: integration.getStatus(),
   }));
+
+  h('integration:get', () => integration.getStatus());
+  h('integration:setContextMenu', (_e, enabled) => integration.setContextMenuEnabled(Boolean(enabled)));
 
   h('settings:get', () => settings);
   h('settings:set', (_e, patch) => {
@@ -1433,6 +1446,7 @@ if (!gotLock) {
   });
 
   app.whenReady().then(async () => {
+    try { integration.repairOnStartup(); } catch (_) {}
     await startServer();
     registerIpc();
     createWindow(getArgFile());

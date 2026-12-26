@@ -3187,10 +3187,10 @@
         { label: '数据恢复与版本控制', action: showRecoveryHelp },
         { sep: true },
         { label: '鸣谢', action: () => showMessageDialog({ title: '鸣谢', html: '羽墨 Yumo 是一款本地优先的 Markdown 编辑器。<br>编辑器内核基于开源项目 Vditor（MIT License），数学公式使用 KaTeX 渲染。' }) },
-        { label: '更新日志', action: () => showMessageDialog({ title: '更新日志', html: '羽墨 Yumo 1.0.1<br>· 富文本复制保留当前主题样式，可直接粘贴到公众号<br>· 修复快速打开、文件夹搜索、查找替换、专注模式、打字机模式等快捷键细节<br>· 优化输入响应与大文档撤销性能<br><br>羽墨 Yumo 1.0.0<br>· 内置墨玉、素笺、报刊、夜幕、极简、素白六套主题<br>· 所见即所得、多文件夹侧栏、七牛云同步、HTML / PDF 导出' }) },
+        { label: '更新日志', action: () => showMessageDialog({ title: '更新日志', html: '羽墨 Yumo 1.0.2<br>· 新增 Windows 安装版（当前用户安装，无需管理员权限），数据保存在 %APPDATA%\\Yumo\\data<br>· 新增右键菜单「用羽墨 Yumo 打开」（可在安装时勾选，也可在偏好设置 → 通用里随时启停）<br>· 补齐 Windows 打开方式登记，可在“打开方式”中把羽墨设为默认 Markdown 编辑器<br><br>羽墨 Yumo 1.0.1<br>· 富文本复制保留当前主题样式，可直接粘贴到公众号<br>· 修复快速打开、文件夹搜索、查找替换、专注模式、打字机模式等快捷键细节<br>· 优化输入响应与大文档撤销性能<br><br>羽墨 Yumo 1.0.0<br>· 内置墨玉、素笺、报刊、夜幕、极简、素白六套主题<br>· 所见即所得、多文件夹侧栏、七牛云同步、HTML / PDF 导出' }) },
         { label: '项目主页', action: () => api.call('shell:openExternal', 'https://github.com/zzall/yumo-markdown') },
         { label: '问题反馈', action: () => api.call('shell:openExternal', 'https://github.com/zzall/yumo-markdown/issues') },
-        { label: '检查更新...', action: () => showMessageDialog({ title: '检查更新', html: '当前使用的羽墨 Yumo 为 <b>1.0.1</b>。' }) },
+        { label: '检查更新...', action: () => showMessageDialog({ title: '检查更新', html: '当前使用的羽墨 Yumo 为 <b>1.0.2</b>。' }) },
         { label: '关于', action: showAboutDialog },
       ],
     };
@@ -3633,7 +3633,7 @@
       bodyHtml: `<div class="about-box">
         <img src="../assets/icon_128x128.png" alt="">
         <h2>羽墨 Yumo</h2>
-        <div class="ver">版本 1.0.1</div>
+        <div class="ver">版本 1.0.2</div>
         <p>落笔成云 · 本地优先的 Markdown 编辑器</p>
         <p>多文件夹 · 所见即所得 · 七牛云同步 · 开源 MIT</p>
         <p style="margin-top:14px">编辑器内核：Vditor · 数学公式：KaTeX</p>
@@ -3761,12 +3761,18 @@ $$
     const s = state.settings;
     const row = (label, control, hint = '') => `<div class="pref-row"><div class="pref-label">${label}${hint ? `<small>${hint}</small>` : ''}</div><div>${control}</div></div>`;
     if (sec === 'general') {
+      const integration = state.boot && state.boot.integration;
+      const contextMenuRow = (integration && integration.supported)
+        ? row('在 Markdown 文件的右键菜单中添加“用羽墨 Yumo 打开”', `<input type="checkbox" data-setting="contextMenu" ${integration.enabled ? 'checked' : ''}>`, '仅对当前用户生效；Windows 11 需在“显示更多选项”里查看；支持 .md 与 .markdown')
+        : '';
+      const dataDirNote = state.boot && state.boot.dataDir ? escapeHtml(state.boot.dataDir) : '应用目录\\data';
       return `<h3>通用</h3>
         ${row('启动时打开上次使用的文件夹', `<input type="checkbox" data-setting="reopenLastFolder" ${s.reopenLastFolder !== false ? 'checked' : ''}>`)}
         ${row('自动保存', `<input type="checkbox" data-setting="autosave" ${s.autosave ? 'checked' : ''}>`, '停止输入约 1 秒后自动保存已命名文档')}
         ${row('恢复上次退出时的窗口大小与位置', `<input type="checkbox" data-setting="rememberWindow" ${s.rememberWindow !== false ? 'checked' : ''}>`)}
         ${row('语言', `<select data-setting="language"><option value="zh-CN">简体中文</option><option value="en">English</option></select>`)}
-        <div class="pref-note">设置文件位置：应用目录\\data\\settings.json<br>应用数据全部保留在本机，不依赖任何在线服务。</div>`;
+        ${contextMenuRow}
+        <div class="pref-note">设置文件位置：${dataDirNote}\\settings.json<br>应用数据全部保留在本机，不依赖任何在线服务。</div>`;
     }
     if (sec === 'editor') {
       return `<h3>编辑器</h3>
@@ -3809,7 +3815,7 @@ $$
     }
     return `<h3>关于</h3>
       <div class="about-box" style="text-align:left;padding:0">
-        <p style="margin:0 0 8px"><b>羽墨 Yumo 1.0.1</b></p>
+        <p style="margin:0 0 8px"><b>羽墨 Yumo 1.0.2</b></p>
         <p style="margin:0 0 8px">落笔成云 · 本地优先的 Markdown 编辑器，支持所见即所得、源代码模式、多文件夹侧栏、大纲、查找替换、七牛云同步与 HTML / PDF 导出。</p>
         <p style="margin:0">编辑器内核：Vditor（MIT） · 公式渲染：KaTeX（MIT）</p>
       </div>`;
@@ -3832,6 +3838,19 @@ $$
         }
         if (key === 'showStatusBar') { toggleStatusBar(); return; }
         if (key === 'alwaysOnTop') { toggleAlwaysOnTop(); return; }
+        if (key === 'contextMenu') {
+          inp.disabled = true;
+          const res = await api.call('integration:setContextMenu', inp.checked).catch((err) => ({ ok: false, error: String(err && err.message || err) }));
+          inp.disabled = false;
+          if (res && res.ok) {
+            if (state.boot) state.boot.integration = res;
+            toast(inp.checked ? '已添加右键菜单：用羽墨 Yumo 打开' : '已移除右键菜单');
+          } else {
+            inp.checked = !inp.checked;
+            toast('设置右键菜单失败：' + ((res && res.error) || '未知错误'));
+          }
+          return;
+        }
         if (key === 'defaultViewMode') { state.settings.defaultViewMode = val; }
         state.settings[key] = val;
         api.call('settings:set', { [key]: val }).catch(() => {});
